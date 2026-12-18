@@ -27,12 +27,12 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 BOT_TOKEN = os.getenv(
     "BOT_TOKEN",
-    "ВСТАВЬ_СЮДА_ТОКЕН_БОТА"
+    "8879315821:AAGTX4U0zt22EfgNLMUaOGDnsPJPSWpQrz8"
 )
 
 TARGET_GROUP_ID = os.getenv(
     "TARGET_GROUP_ID",
-    "-1001234567890"
+    "-1005871792976"
 )
 
 TARGET_GROUP_ID = int(TARGET_GROUP_ID)
