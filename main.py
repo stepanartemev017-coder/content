@@ -25,20 +25,19 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 # НАСТРОЙКИ
 # ==================================================
 
-BOT_TOKEN = os.getenv(
-    "BOT_TOKEN",
-    "8879315821:AAGTX4U0zt22EfgNLMUaOGDnsPJPSWpQrz8"
-)
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+if not BOT_TOKEN:
+    raise RuntimeError("BOT_TOKEN не задан в переменных окружения")
 
-TARGET_GROUP_ID = os.getenv(
-    "TARGET_GROUP_ID",
-    "-1005871792976"
-)
-
+TARGET_GROUP_ID = os.getenv("TARGET_GROUP_ID")
+if not TARGET_GROUP_ID:
+    raise RuntimeError("TARGET_GROUP_ID не задан в переменных окружения")
 TARGET_GROUP_ID = int(TARGET_GROUP_ID)
 
-DB_NAME = "content_bot.sqlite3"
-
+from pathlib import Path
+DATA_DIR = Path(os.environ.get("DATA_DIR", "/app/data"))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DB_NAME = str(DATA_DIR / "content_bot.sqlite3")
 CATEGORIES = {
     "nude_photo": "Nude Photo",
     "nude_video": "Nude Video",
