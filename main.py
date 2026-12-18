@@ -32,6 +32,11 @@ if not TARGET_GROUP_ID:
     raise RuntimeError("TARGET_GROUP_ID не задан в переменных окружения")
 TARGET_GROUP_ID = int(TARGET_GROUP_ID)
 
+TARGET_TOPIC_ID = os.getenv("TARGET_TOPIC_ID")
+if not TARGET_TOPIC_ID:
+    raise RuntimeError("TARGET_TOPIC_ID не задан в переменных окружения")
+TARGET_TOPIC_ID = int(TARGET_TOPIC_ID)
+
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/app/data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_NAME = str(DATA_DIR / "content_bot.sqlite3")
@@ -293,7 +298,11 @@ async def send_content(bot, message: Message, category, scenario_number, uploads
         f"👤 {username}"
     )
 
-    await bot.send_message(chat_id=TARGET_GROUP_ID, text=header)
+    await bot.send_message(
+        chat_id=TARGET_GROUP_ID,
+        message_thread_id=TARGET_TOPIC_ID,
+        text=header,
+    )
 
     message_ids = [int(row[0]) for row in uploads]
     source_chat_id = int(uploads[0][1])
@@ -305,6 +314,7 @@ async def send_content(bot, message: Message, category, scenario_number, uploads
             chat_id=TARGET_GROUP_ID,
             from_chat_id=source_chat_id,
             message_ids=chunk,
+            message_thread_id=TARGET_TOPIC_ID,
         )
         copied += len(chunk)
 
