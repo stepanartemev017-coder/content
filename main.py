@@ -58,68 +58,50 @@ logger = logging.getLogger(__name__)
 # КЛАВИАТУРЫ
 # ==================================================
 
+from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
+
 def main_menu():
-
-    builder = InlineKeyboardBuilder()
-
-    builder.row(
-        InlineKeyboardButton(
-            text="Nude Photo",
-            callback_data="cat:nude_photo"
-        ),
-        InlineKeyboardButton(
-            text="Nude Video",
-            callback_data="cat:nude_video"
-        )
-    )
-
-    builder.row(
-        InlineKeyboardButton(
-            text="Posts",
-            callback_data="cat:posts"
-        ),
-        InlineKeyboardButton(
-            text="FUPs",
-            callback_data="cat:fups"
-        )
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [
+                KeyboardButton(text="Nude Photo"),
+                KeyboardButton(text="Nude Video")
+            ],
+            [
+                KeyboardButton(text="Posts"),
+                KeyboardButton(text="FUPs")
+            ]
+        ],
+        resize_keyboard=True
     )
 
     return builder.as_markup()
 
 
-def upload_menu():
+from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
 
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
+def main_menu():
+    return ReplyKeyboardMarkup(
+        keyboard=[
             [
-                InlineKeyboardButton(
-                    text="Готово",
-                    callback_data="done"
-                )
+                KeyboardButton(text="Nude Photo"),
+                KeyboardButton(text="Nude Video")
             ],
             [
-                InlineKeyboardButton(
-                    text="Отмена",
-                    callback_data="cancel"
-                )
+                KeyboardButton(text="Posts"),
+                KeyboardButton(text="FUPs")
             ]
-        ]
+        ],
+        resize_keyboard=True
     )
-
 
 def cancel_menu():
-
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="Отмена",
-                    callback_data="cancel"
-                )
-            ]
-        ]
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="Отмена")]
+        ],
+        resize_keyboard=True
     )
-
 
 # ==================================================
 # БАЗА ДАННЫХ
