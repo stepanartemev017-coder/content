@@ -1,7 +1,6 @@
 import asyncio
 import logging
 import os
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -42,10 +41,9 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_NAME = str(DATA_DIR / "content_bot.sqlite3")
 
 CATEGORIES = {
-    "nude_photo": "Nude Photo",
-    "nude_video": "Nude Video",
-    "posts": "Posts",
-    "fups": "FUPs",
+    "posts": "posts",
+    "fyps": "fyps",
+    "content": "content",
 }
 CATEGORY_BY_LABEL = {label: key for key, label in CATEGORIES.items()}
 
@@ -64,12 +62,11 @@ def main_menu():
     return ReplyKeyboardMarkup(
         keyboard=[
             [
-                KeyboardButton(text="Nude Photo"),
-                KeyboardButton(text="Nude Video"),
+                KeyboardButton(text="posts"),
+                KeyboardButton(text="fyps"),
             ],
             [
-                KeyboardButton(text="Posts"),
-                KeyboardButton(text="FUPs"),
+                KeyboardButton(text="content"),
             ],
         ],
         resize_keyboard=True,
@@ -82,13 +79,6 @@ def upload_menu():
             [KeyboardButton(text="Готово")],
             [KeyboardButton(text="Отмена")],
         ],
-        resize_keyboard=True,
-    )
-
-
-def cancel_menu():
-    return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text="Отмена")]],
         resize_keyboard=True,
     )
 
@@ -207,15 +197,6 @@ async def count_uploads(user_id):
         return result[0]
 
 
-async def set_stage(user_id, stage):
-    async with aiosqlite.connect(DB_NAME) as db:
-        await db.execute(
-            "UPDATE sessions SET stage = ? WHERE user_id = ?",
-            (stage, user_id),
-        )
-        await db.commit()
-
-
 async def delete_session(user_id):
     async with aiosqlite.connect(DB_NAME) as db:
         await db.execute(
@@ -285,7 +266,7 @@ def is_file_message(message: Message) -> bool:
 # ОТПРАВКА В ГРУППУ
 # ==================================================
 
-async def send_content(bot, message: Message, category, scenario_number, uploads):
+async def send_content(bot, message: Message, category, uploads):
     username = (
         f"@{message.from_user.username}"
         if message.from_user.username
@@ -294,7 +275,6 @@ async def send_content(bot, message: Message, category, scenario_number, uploads
 
     header = (
         f"📦 <b>{CATEGORIES[category]}</b>\n"
-        f"🔢 <b>Scenario #{scenario_number}</b>\n"
         f"👤 {username}"
     )
 
@@ -431,11 +411,45 @@ async def main():
                     )
                     return
 
-                await set_stage(message.from_user.id, "waiting_number")
+                uploads = await get_uploads(message.from_user.id)
+                if not uploads:
+                    await delete_session(message.from_user.id)
+                    await message.answer(
+                        "Файлы не найдены.\nНачни загрузку заново:",
+                        reply_markup=main_menu(),
+                    )
+                    return
+
+                category = session["category"]
+
+                try:
+                    copied = await send_content(
+                        bot,
+                        message,
+                        category,
+                        uploads,
+                    )
+                except TelegramRetryAfter as error:
+                    await message.answer(
+                        f"Telegram ограничил отправку.\n"
+                        f"Подожди {error.retry_after} секунд "
+                        "и повтори попытку."
+                    )
+                    return
+                except Exception:
+                    logger.exception("Content sending error")
+                    await message.answer(
+                        "Не удалось отправить материалы.\n\n"
+                        "Проверь права бота в группе и попробуй ещё раз."
+                    )
+                    return
+
+                await delete_session(message.from_user.id)
                 await message.answer(
-                    f"Загружено файлов: <b>{count}</b>\n\n"
-                    "Номер сценария:",
-                    reply_markup=cancel_menu(),
+                    "✅ <b>Готово!</b>\n\n"
+                    f"Отправлено файлов: <b>{copied}</b>\n"
+                    f"Категория: <b>{CATEGORIES[category]}</b>",
+                    reply_markup=main_menu(),
                 )
                 return
 
@@ -453,73 +467,6 @@ async def main():
                 message.message_id,
             )
             return
-
-        if session["stage"] == "waiting_number":
-            if not text:
-                await message.answer(
-                    "Номер сценария:",
-                    reply_markup=cancel_menu(),
-                )
-                return
-
-            if not re.fullmatch(r"[0-9]{1,6}", text):
-                await message.answer(
-                    "Введи номер сценария цифрами.\n\n"
-                    "Номер сценария:",
-                    reply_markup=cancel_menu(),
-                )
-                return
-
-            if int(text) < 1:
-                await message.answer(
-                    "Номер должен быть больше нуля.\n\n"
-                    "Номер сценария:",
-                    reply_markup=cancel_menu(),
-                )
-                return
-
-            uploads = await get_uploads(message.from_user.id)
-            if not uploads:
-                await delete_session(message.from_user.id)
-                await message.answer(
-                    "Файлы не найдены.\nНачни загрузку заново:",
-                    reply_markup=main_menu(),
-                )
-                return
-
-            category = session["category"]
-
-            try:
-                copied = await send_content(
-                    bot,
-                    message,
-                    category,
-                    text,
-                    uploads,
-                )
-            except TelegramRetryAfter as error:
-                await message.answer(
-                    f"Telegram ограничил отправку.\n"
-                    f"Подожди {error.retry_after} секунд "
-                    "и повтори попытку."
-                )
-                return
-            except Exception:
-                logger.exception("Content sending error")
-                await message.answer(
-                    "Не удалось отправить материалы.\n\n"
-                    "Проверь права бота в группе и попробуй ещё раз."
-                )
-                return
-
-            await delete_session(message.from_user.id)
-            await message.answer(
-                "✅ <b>Готово!</b>\n\n"
-                f"Отправлено файлов: <b>{copied}</b>\n"
-                f"Категория: <b>{CATEGORIES[category]}</b>\n"
-                f"Номер сценария: <b>#{text}</b>",
-                reply_markup=main_menu(),
-            )
 
     logger.info("Bot started successfully")
 
